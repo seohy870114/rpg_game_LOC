@@ -1,7 +1,7 @@
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(10, 13, 24, 0.93);
+  background: rgba(10, 13, 24, 0.94);
   display: none;
   flex-direction: column;
   padding: 16px 20px;
@@ -23,7 +23,7 @@
 }
 
 .overlay-title {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   color: var(--accent-gold);
   font-weight: bold;
 }
@@ -42,6 +42,199 @@
 
 .close-btn:hover {
   background: #e74c3c;
+}
+
+/* Mode Selection */
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.mode-card {
+  background: #13192b;
+  border: 2px solid #34496e;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mode-card-hardcore {
+  border-color: #9b2c2c;
+  background: linear-gradient(180deg, rgba(60, 15, 22, 0.55) 0%, #13192b 100%);
+}
+
+.mode-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: bold;
+}
+
+.mode-badge-normal {
+  background: #2980b9;
+  color: #fff;
+}
+
+.mode-badge-hardcore {
+  background: #c0392b;
+  color: #fff;
+}
+
+.mode-time {
+  font-size: 0.82rem;
+  color: #f1c40f;
+  margin-bottom: 8px;
+}
+
+.mode-list {
+  list-style: none;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  line-height: 1.55;
+}
+
+.mode-list li::before {
+  content: '• ';
+  color: #f5b041;
+}
+
+/* Top-Left Quest & Tutorial HUD */
+#quest-hud {
+  position: absolute;
+  top: 52px;
+  left: 10px;
+  width: 258px;
+  background: rgba(14, 19, 34, 0.88);
+  border: 1px solid #475985;
+  border-radius: 8px;
+  padding: 8px 10px;
+  z-index: 5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+.quest-hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: bold;
+  color: #f1c40f;
+  margin-bottom: 4px;
+}
+
+.quest-hud-toggle {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid #3d4a6e;
+  color: #cbd5e1;
+  border-radius: 4px;
+  width: 20px;
+  height: 18px;
+  line-height: 1;
+  cursor: pointer;
+  font-size: 0.72rem;
+}
+
+.quest-hud-title {
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #ffffff;
+  margin-bottom: 3px;
+}
+
+.quest-hud-desc {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  line-height: 1.38;
+}
+
+.quest-hud-progress {
+  margin-top: 4px;
+  font-size: 0.74rem;
+  font-weight: bold;
+  color: #2ecc71;
+}
+
+/* Tutorial Modal */
+.tutorial-modal {
+  background: #141b2e;
+  border: 2px solid var(--accent-gold);
+  border-radius: 12px;
+  padding: 18px 20px;
+  max-width: 520px;
+  width: 100%;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85);
+}
+
+/* Dual Map Overlay */
+.map-dual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex: 1;
+  overflow-y: auto;
+  align-items: start;
+}
+
+.map-panel {
+  background: #121829;
+  border: 1px solid #2c3a5e;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-panel-title {
+  font-size: 0.86rem;
+  font-weight: bold;
+  color: #f1c40f;
+}
+
+.map-panel canvas {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid #35456e;
+  background: #0b0e18;
+  image-rendering: auto;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+/* Leaderboard Table */
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.lb-table th, .lb-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #25314d;
+  text-align: left;
+}
+
+.lb-table th {
+  background: #161e34;
+  color: #f1c40f;
 }
 
 .tab-content {
@@ -342,24 +535,6 @@
   border-color: #f1c40f;
 }
 
-/* Bulletin Board Cards (모든 미완료 항목 색상 통일) */
-.board-card {
-  background: #161d30;
-  border: 1px solid #2f3d63;
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.board-card.done {
-  border-color: #27ae60;
-  background: rgba(39, 174, 96, 0.08);
-}
-
 /* Mobile Controls */
 #mobile-controls {
   display: none;
@@ -416,20 +591,9 @@
 .action-circle-btn:active { transform: scale(0.95); }
 
 @media (max-width: 768px) {
-  #mobile-controls {
-    display: flex;
-  }
-  .battle-hud-bottom {
-    grid-template-columns: 1fr;
-  }
-  .battle-hud-top {
-    flex-direction: column;
-    gap: 6px;
-  }
-  .combatant-card {
-    max-width: 100%;
-  }
-  .tab-content {
-    grid-template-columns: 1fr;
-  }
+  #mobile-controls { display: flex; }
+  .battle-hud-bottom { grid-template-columns: 1fr; }
+  .battle-hud-top { flex-direction: column; gap: 6px; }
+  .combatant-card { max-width: 100%; }
+  .tab-content, .mode-grid, .map-dual-grid { grid-template-columns: 1fr; }
 }

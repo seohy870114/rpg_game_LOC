@@ -3,6 +3,16 @@ const Admin = {
   monsterSpawnEnabled: true,
   oneHitKill: false,
 
+  verifySecretCode(raw) {
+    const str = String(raw || '').trim();
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) === 3333323220;
+  },
+
   unlockConsole() {
     this.unlocked = true;
     const btn = document.getElementById('admin-menu-btn');
@@ -10,6 +20,7 @@ const Admin = {
   },
 
   openConsole() {
+    if (!this.unlocked) return;
     Game.closeOverlays();
     this.populateMonsterSelect();
     this.updateControlsUI();
@@ -68,7 +79,7 @@ const Admin = {
     m.def = def;
     m.gold = gold;
 
-    Game.showToast(`⚡ [${m.name}] 능력치 변경 완료! (체력: ${hp.toLocaleString()}, 공격력: ${atk.toLocaleString()})`);
+    Game.showToast(`⚡ [${m.name}] 능력치 변경 완료!`);
   },
 
   testBattleSelectedMonster() {
@@ -85,31 +96,31 @@ const Admin = {
     Player.recalcVitals();
     Game.updateHud();
     this.updateControlsUI();
-    Game.showToast(Player.isGod ? '⚡ 신 모드가 활성화되었습니다! (무한 HP/ATK)' : '인간 모드로 복귀했습니다.');
+    Game.showToast(Player.isGod ? '⚡ 신 모드가 활성화되었습니다!' : '일반 모드로 복귀했습니다.');
   },
 
   toggleMonsterSpawn() {
     this.monsterSpawnEnabled = !this.monsterSpawnEnabled;
     this.updateControlsUI();
-    Game.showToast(this.monsterSpawnEnabled ? '👾 야생 마물 필드 스폰이 활성화되었습니다.' : '🕊️ 야생 마물 스폰이 정지되었습니다 (평화 모드).');
+    Game.showToast(this.monsterSpawnEnabled ? '👾 야생 마물 스폰 활성화' : '🕊️ 야생 마물 스폰 정지');
   },
 
   toggleOneHitKill() {
     this.oneHitKill = !this.oneHitKill;
     this.updateControlsUI();
-    Game.showToast(this.oneHitKill ? '💥 일격필살 모드가 켜졌습니다!' : '일격필살 모드가 꺼졌습니다.');
+    Game.showToast(this.oneHitKill ? '💥 일격필살 모드 켜짐' : '일격필살 모드 꺼짐');
   },
 
   giveGold(amount) {
     Player.gold += amount;
     Game.updateHud();
-    Game.showToast(`💰 골드 ${amount.toLocaleString()} G가 지급되었습니다!`);
+    Game.showToast(`💰 골드 +${amount.toLocaleString()} G`);
   },
 
   giveStatPoints(amount) {
     Player.statPoints += amount;
     Game.updateHud();
-    Game.showToast(`✨ 스탯 포인트 ${amount.toLocaleString()}개가 지급되었습니다!`);
+    Game.showToast(`✨ 스탯 포인트 +${amount.toLocaleString()}`);
   },
 
   giveAllUltimateGear() {
@@ -124,7 +135,7 @@ const Admin = {
     Player.wings = { ...DB.items.wings_gold_dragon, id: 'wings_gold_dragon' };
     Player.recalcVitals();
     Game.updateHud();
-    Game.showToast('👑 최강 장비 풀세트 (크로노스/번개/네더라이트/골드드래곤 날개) 지급 및 장착 완료!');
+    Game.showToast('👑 최강 장비 풀세트 지급 완료!');
   },
 
   teleport(mapKey) {
@@ -136,12 +147,12 @@ const Admin = {
   updateControlsUI() {
     const godBtn = document.getElementById('admin-god-toggle-btn');
     if (godBtn) {
-      godBtn.innerText = Player.isGod ? '⚡ 신 모드: 켬 (무한 HP/ATK)' : '⚡ 신 모드: 끔';
+      godBtn.innerText = Player.isGod ? '⚡ 신 모드: 켬' : '⚡ 신 모드: 끔';
       godBtn.style.borderColor = Player.isGod ? '#f1c40f' : '#7f8c8d';
     }
     const spawnBtn = document.getElementById('admin-spawn-toggle-btn');
     if (spawnBtn) {
-      spawnBtn.innerText = this.monsterSpawnEnabled ? '👾 마물 스폰: 켬' : '🕊️ 마물 스폰: 끔 (평화)';
+      spawnBtn.innerText = this.monsterSpawnEnabled ? '👾 마물 스폰: 켬' : '🕊️ 마물 스폰: 끔';
       spawnBtn.style.borderColor = this.monsterSpawnEnabled ? '#2ecc71' : '#e74c3c';
     }
     const oneHitBtn = document.getElementById('admin-onehit-toggle-btn');

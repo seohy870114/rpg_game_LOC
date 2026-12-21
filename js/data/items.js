@@ -8,6 +8,11 @@ DB.items = {
   potion_mp_l: { name: '마나 물약 (대)', type: 'heal_mp', category: 'potion', val: 1000, price: 450, desc: 'MP를 1,000 즉시 회복' },
   potion_aether: { name: '에테르 물약', type: 'heal_hp_full', category: 'potion', val: 9999999, price: 3500, desc: 'HP와 MP를 100% 완전 회복 (풀 피, 풀 마나)' },
 
+  // 식량 (레전드 하드코어 배고픔 회복 및 소량 치유)
+  food_bread: { name: '🥖 모험가의 빵', type: 'heal_hunger', category: 'food', hungerVal: 35, hpVal: 60, price: 30, desc: '배고픔을 35, HP를 60 회복합니다.' },
+  food_meat: { name: '🍖 훈제 고기', type: 'heal_hunger', category: 'food', hungerVal: 70, hpVal: 350, price: 90, desc: '배고픔을 70, HP를 350 회복합니다.' },
+  food_feast: { name: '🍗 왕실 만찬 도시락', type: 'heal_hunger', category: 'food', hungerVal: 100, hpVal: 2000, price: 320, desc: '배고픔을 100% 완전 회복하고 HP를 2,000 회복합니다.' },
+
   // 시작 아이템
   sword_wood: { name: '나무 검', type: 'equip_weapon', category: 'physical', atk: 12, price: 30, desc: '시작 무기. 기본 물리 공격력을 올려줍니다. 공격력 +12' },
   wand_beginner: { name: '초보자의 완드', type: 'equip_weapon', category: 'magic', atk: 6, matk: 18, price: 30, desc: '시작 마법 무기. 공격력 +6, 마력 +18' },
@@ -36,7 +41,7 @@ DB.items = {
   wings_dragon: { name: '흑룡의 날개', type: 'equip_wings', def: 28000, hp: 350000, mp: 150000, atk: 25000, matk: 25000, crit: 35, price: 300000, desc: '★[전설 날개] 흑룡의 둥지에서 고대 흑룡을 물리쳐 획득한 날개. 방어 +28,000, HP +350,000, MP +150,000, 공격/마력 +25,000★' },
   wand_lightning: { name: '번개', type: 'equip_weapon', category: 'magic', atk: 1200, matk: 95000, crit: 45, price: 1500000, desc: '⚡[제우스 드랍 마법무기] 번개의 신 제우스가 휘두르던 마스터 볼트! 마력 +95,000, 공격 +1,200, 치명타 +45%★' },
   sword_chronos: { name: '크로노스', type: 'equip_weapon', category: 'physical', atk: 145000, matk: 0, crit: 50, price: 3000000, desc: '⏳[가이아 드랍 물리무기] 시간을 가르는 태고의 대검! 공격력 +145,000, 치명타 +50%★' },
-  wings_gold_dragon: { name: '골드드래곤의 날개', type: 'equip_wings', def: 85000, hp: 1200000, mp: 500000, atk: 85000, matk: 85000, crit: 45, price: 9999999, desc: '👑[창조신 각성 날개] 골드 드래곤 처치 보상! 장착 시 절대신으로 각성하며 [어드민 콘솔]을 획득합니다!★' }
+  wings_gold_dragon: { name: '골드드래곤의 날개', type: 'equip_wings', def: 85000, hp: 1200000, mp: 500000, atk: 85000, matk: 85000, crit: 45, price: 9999999, desc: '👑[창조신 날개] 골드 드래곤 처치 보상! 장착 시 진 엔딩과 스피드런 기록이 완성됩니다!★' }
 };
 
 Object.keys(DB.items).forEach(key => {

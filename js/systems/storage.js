@@ -1,9 +1,11 @@
 const Storage = {
-  SAVE_KEY: 'CHRONICLE_RPG_REMASTER_SAVE_V4',
+  SAVE_KEY: 'GOD_OF_CLASSIC_SAVE_V1',
 
   saveGame() {
     try {
+      Speedrun.tick();
       const saveData = {
+        mode: Player.mode,
         name: Player.name,
         expression: Player.expression,
         hairStyle: Player.hairStyle,
@@ -17,6 +19,8 @@ const Storage = {
         maxHp: Player.maxHp,
         mp: Player.mp,
         maxMp: Player.maxMp,
+        hunger: Player.hunger,
+        stepHungerCounter: Player.stepHungerCounter,
         exp: Player.exp,
         nextExp: Player.nextExp,
         gold: Player.gold,
@@ -33,6 +37,13 @@ const Storage = {
         isGod: Player.isGod,
         defeatedBosses: Player.defeatedBosses,
         elderGoldClaimed: Player.elderGoldClaimed,
+        killsByKey: Player.killsByKey,
+        totalKills: Player.totalKills,
+        statAllocatedCount: Player.statAllocatedCount,
+        boughtAnyItem: Player.boughtAnyItem,
+        tutorialFlags: Player.tutorialFlags,
+        speedrunMs: Player.speedrunMs,
+        speedrunCleared: Player.speedrunCleared,
         adminUnlocked: Admin.unlocked,
         monsterSpawnEnabled: Admin.monsterSpawnEnabled,
         oneHitKill: Admin.oneHitKill,
@@ -50,10 +61,11 @@ const Storage = {
 
   loadGame() {
     try {
-      const raw = localStorage.getItem(this.SAVE_KEY) || localStorage.getItem('CHRONICLE_RPG_REMASTER_SAVE_V3');
+      const raw = localStorage.getItem(this.SAVE_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
 
+      Player.mode = data.mode === 'hardcore' ? 'hardcore' : 'normal';
       Player.name = data.name || '아르스';
       Player.expression = data.expression || 'normal';
       Player.hairStyle = data.hairStyle || 'spiky';
@@ -67,6 +79,8 @@ const Storage = {
       Player.maxHp = data.maxHp;
       Player.mp = data.mp;
       Player.maxMp = data.maxMp;
+      Player.hunger = typeof data.hunger === 'number' ? data.hunger : 100;
+      Player.stepHungerCounter = data.stepHungerCounter || 0;
       Player.exp = data.exp || 0;
       Player.nextExp = data.nextExp || 25;
       Player.gold = data.gold || 0;
@@ -101,6 +115,13 @@ const Storage = {
       Player.isGod = !!data.isGod;
       Player.defeatedBosses = Array.isArray(data.defeatedBosses) ? data.defeatedBosses : [];
       Player.elderGoldClaimed = !!data.elderGoldClaimed;
+      Player.killsByKey = data.killsByKey || {};
+      Player.totalKills = data.totalKills || 0;
+      Player.statAllocatedCount = data.statAllocatedCount || 0;
+      Player.boughtAnyItem = !!data.boughtAnyItem;
+      Player.tutorialFlags = data.tutorialFlags || { statModalShown: false, firstJobWelcomeShown: false };
+      Player.speedrunMs = data.speedrunMs || 0;
+      Player.speedrunCleared = !!data.speedrunCleared;
       Player.inventory = Array.isArray(data.inventory) ? data.inventory : [];
       Player.skills = Array.isArray(data.skills) ? data.skills : ['slash', 'first_aid'];
 

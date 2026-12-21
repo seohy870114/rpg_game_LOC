@@ -2,8 +2,9 @@ const Maps = {
   current: 'town',
 
   town: {
-    name: '용사의 시작 마을 (평화의 안식처)',
+    name: '용사의 시작 마을 (검사·마법사 전직관)',
     bgm: 'town',
+    levelRange: '안전 지대',
     width: 16,
     height: 12,
     grid: [
@@ -22,9 +23,7 @@ const Maps = {
     ],
     npcs: [
       { id: 'elder', name: '장로 에드워드', x: 7, y: 5, sprite: 'elder' },
-      { id: 'bulletin_board', name: '안내 게시판', x: 5, y: 7, sprite: 'board' },
       { id: 'master_swordsman', name: '검사 전직관', x: 3, y: 4, sprite: 'master', targetJob: '검사' },
-      { id: 'master_warrior_town', name: '전사 전직관', x: 5, y: 4, sprite: 'master', targetJob: '전사' },
       { id: 'master_mage', name: '마법사 전직관', x: 8, y: 4, sprite: 'master', targetJob: '마법사' },
       { id: 'merchant', name: '상인 로렌스', x: 6, y: 3, sprite: 'merchant' },
       { id: 'innkeeper', name: '여관주인 안나', x: 11, y: 3, sprite: 'inn' }
@@ -38,6 +37,7 @@ const Maps = {
   forest: {
     name: '속삭이는 숲 (도적 전직관)',
     bgm: 'forest',
+    levelRange: 'Lv.1~12',
     width: 16,
     height: 12,
     grid: [
@@ -71,6 +71,7 @@ const Maps = {
   cave: {
     name: '버려진 바위 동굴 (전사 전직관)',
     bgm: 'cave',
+    levelRange: 'Lv.14~27',
     width: 16,
     height: 12,
     grid: [
@@ -100,8 +101,9 @@ const Maps = {
   },
 
   swamp: {
-    name: '망령의 안개 늪지 (흑마법사 & 흑기사 전직관)',
+    name: '망령의 안개 늪지 (흑마법사·흑기사 전직관)',
     bgm: 'swamp',
+    levelRange: 'Lv.30~47',
     width: 16,
     height: 12,
     grid: [
@@ -134,6 +136,7 @@ const Maps = {
   snow: {
     name: '얼어붙은 만년설원 (탱커 기사 전직관)',
     bgm: 'snow',
+    levelRange: 'Lv.50~72',
     width: 16,
     height: 12,
     grid: [
@@ -165,6 +168,7 @@ const Maps = {
   volcano: {
     name: '불타는 화산 심연 (힐러 전직관)',
     bgm: 'volcano',
+    levelRange: 'Lv.75~92',
     width: 16,
     height: 12,
     grid: [
@@ -193,27 +197,26 @@ const Maps = {
   },
 
   dungeon: {
-    name: '어둠의 성채 심연 (90~100Lv 사냥터)',
+    name: '어둠의 성채 사냥터 (90~100Lv 수련지)',
     bgm: 'boss',
+    levelRange: 'Lv.93~99',
     width: 16,
     height: 12,
     grid: [
-      [8, 8, 8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 8, 8, 8, 8],
-      [8, 7, 7, 7, 8, 7, 7, 7, 7, 7, 8, 7, 7, 7, 7, 8],
-      [8, 7, 8, 7, 8, 7, 8, 8, 8, 7, 8, 7, 8, 8, 7, 8],
-      [8, 7, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8],
-      [8, 7, 8, 8, 8, 7, 8, 8, 8, 7, 8, 8, 8, 7, 7, 8],
-      [8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8],
-      [8, 8, 7, 8, 8, 7, 8, 8, 8, 7, 8, 8, 7, 8, 8, 8],
-      [8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8],
-      [8, 7, 8, 8, 8, 8, 7, 7, 7, 8, 8, 8, 8, 8, 7, 8],
-      [8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8],
-      [8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8],
-      [8, 8, 8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 8, 8, 8, 8]
+      [8, 8, 8, 8, 8, 8, 8, 1, 8, 8, 8, 8, 8, 8, 8, 8],
+      [8, 1, 1, 1, 8, 1, 1, 1, 1, 1, 8, 1, 1, 1, 1, 8],
+      [8, 1, 8, 1, 8, 1, 8, 8, 8, 1, 8, 1, 8, 8, 1, 8],
+      [8, 1, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8],
+      [8, 1, 8, 8, 8, 1, 8, 8, 8, 1, 8, 8, 8, 1, 1, 8],
+      [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8],
+      [8, 8, 1, 8, 8, 1, 8, 8, 8, 1, 8, 8, 1, 8, 8, 8],
+      [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8],
+      [8, 1, 8, 8, 8, 8, 1, 1, 1, 8, 8, 8, 8, 8, 1, 8],
+      [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8],
+      [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8],
+      [8, 8, 8, 8, 8, 8, 8, 1, 8, 8, 8, 8, 8, 8, 8, 8]
     ],
-    npcs: [
-      { id: 'master_darkknight_dungeon', name: '흑기사 전직관', x: 4, y: 9, sprite: 'master', targetJob: '흑기사' }
-    ],
+    npcs: [],
     portals: [
       { x: 7, y: 0, targetMap: 'forest', targetX: 7, targetY: 10 },
       { x: 7, y: 11, targetMap: 'dragon_nest', targetX: 7, targetY: 1 }
@@ -223,8 +226,9 @@ const Maps = {
   },
 
   dragon_nest: {
-    name: '🐉 흑룡의 둥지 (고대 흑룡 단독 보스 구역)',
+    name: '🐉 흑룡의 둥지 (유일한 고대 흑룡 구역)',
     bgm: 'boss',
+    levelRange: 'Lv.100 보스',
     width: 16,
     height: 12,
     grid: [
@@ -253,8 +257,9 @@ const Maps = {
   },
 
   olympus: {
-    name: '⚡ 올림포스 성역 (12신 & 가이아 보스 13인)',
+    name: '⚡ 올림포스 성역 (12신 & 가이아)',
     bgm: 'boss',
+    levelRange: 'Lv.150~300 보스',
     width: 16,
     height: 12,
     grid: [
@@ -295,8 +300,9 @@ const Maps = {
   },
 
   creator_nest: {
-    name: '👑 창조신의 둥지 (골드 드래곤 단독 보스 구역)',
+    name: '👑 창조신의 둥지 (골드 드래곤)',
     bgm: 'boss',
+    levelRange: 'Lv.500 최종보스',
     width: 16,
     height: 12,
     grid: [

@@ -6,10 +6,20 @@ const Battle = {
   shieldBuffTurns: 0,
   isAdvancementTrial: false,
   advancementPayload: null,
+  pendingHardcoreDeath: false,
 
   start(monsterData, isTrial, trialPayload) {
     this.active = true;
+    this.pendingHardcoreDeath = false;
     this.enemy = JSON.parse(JSON.stringify(monsterData));
+    if (Player.isHardcore) {
+      this.enemy.maxHp = Math.floor(this.enemy.maxHp * 1.45);
+      this.enemy.hp = this.enemy.maxHp;
+      this.enemy.atk = Math.floor(this.enemy.atk * 1.35);
+      this.enemy.def = Math.floor(this.enemy.def * 1.25);
+      this.enemy.gold = Math.max(1, Math.floor(this.enemy.gold * 0.5));
+    }
+
     this.turn = 'player';
     this.defending = false;
     this.shieldBuffTurns = 0;
@@ -20,10 +30,12 @@ const Battle = {
 
     document.getElementById('battle-ui').classList.add('active');
     document.getElementById('top-bar').style.display = 'none';
+    const qHud = document.getElementById('quest-hud');
+    if (qHud) qHud.style.display = 'none';
 
     this.updateUI();
     document.getElementById('battle-log').innerHTML = '';
-    this.addLog(`⚔️ [${this.enemy.name}]와의 목숨을 건 혈투가 시작되었습니다!`);
+    this.addLog(`⚔️ [${this.enemy.name}]와의 혈투가 시작되었습니다!${Player.isHardcore ? ' (하드코어 강화 적용)' : ''}`);
     this.showSubMenu(null);
   },
 
@@ -86,7 +98,7 @@ const Battle = {
       itemsMenu.innerHTML = '';
       const usableItems = Player.inventory.filter(i => DB.items[i.id] && DB.items[i.id].type && DB.items[i.id].type.startsWith('heal'));
       if (usableItems.length === 0) {
-        itemsMenu.innerHTML = '<span style="grid-column: span 2; font-size:0.75rem; color:#888;">사용 가능한 회복약이 없습니다.</span>';
+        itemsMenu.innerHTML = '<span style="grid-column: span 2; font-size:0.75rem; color:#888;">사용 가능한 회복약/식량이 없습니다.</span>';
       } else {
         usableItems.forEach(invItem => {
           const item = DB.items[invItem.id];
@@ -117,7 +129,7 @@ const Battle = {
         Render.playSkillEffect('enemy_zeus_bolt', 580, 240, 580, 240);
         Render.triggerShake();
         Render.addFloatingText('신성 결계! 면역 (0 DMG)', 580, 220, '#f1c40f', true);
-        this.addLog('⚡ <strong style="color:#f1c40f;">[번개의 신 제우스의 신성 결계]</strong> 제우스는 오직 <strong style="color:#9b59b6;">[흑마법사]</strong>와 <strong style="color:#e74c3c;">[흑기사]</strong>만이 공격할 수 있습니다!');
+        this.addLog('⚡ <strong style="color:#f1c40f;">[제우스의 신성 결계]</strong> 제우스는 오직 <strong style="color:#9b59b6;">[흑마법사]</strong>와 <strong style="color:#e74c3c;">[흑기사]</strong>만이 공격할 수 있습니다!');
         this.updateUI();
         setTimeout(() => this.enemyTurn(), 850);
         return true;
@@ -136,6 +148,14 @@ const Battle = {
       }
     }
     return false;
+  },
+
+  scheduleVictoryAfterFX(durationFrames) {
+    this.turn = 'resolving';
+    const waitMs = Math.min(950, Math.max(520, (durationFrames || 30) * 16));
+    setTimeout(() => {
+      if (this.active) this.handleVictory();
+    }, waitMs);
   },
 
   actionAttack() {
@@ -158,7 +178,7 @@ const Battle = {
     const vfx = wId === 'wand_lightning' ? 'weapon_lightning' :
                 wId === 'sword_chronos' ? 'weapon_chronos' :
                 wId.startsWith('wand_') ? 'dark_bolt' : 'slash';
-    Render.playSkillEffect(vfx, 180, 290, 580, 240);
+    const fxFrames = Render.playSkillEffect(vfx, 180, 290, 580, 240);
 
     if (isCrit) {
       Sound.sfxCrit();
@@ -180,7 +200,7 @@ const Battle = {
     this.updateUI();
 
     if (this.enemy.hp <= 0) {
-      this.handleVictory();
+      this.scheduleVictoryAfterFX(fxFrames);
     } else {
       setTimeout(() => this.enemyTurn(), 800);
     }
@@ -245,7 +265,7 @@ const Battle = {
     if (usesMagic) Sound.sfxMagic();
     else Sound.sfxSlash();
 
-    Render.playSkillEffect(skillId, 180, 290, 580, 240);
+    const fxFrames = Render.playSkillEffect(skillId, 180, 290, 580, 240);
     Render.triggerShake();
     Render.addFloatingText(`${isCrit ? 'CRIT! ' : ''}-${damage.toLocaleString()}`, 580, 210, usesMagic ? '#9b59b6' : '#e74c3c', isCrit);
 
@@ -276,7 +296,7 @@ const Battle = {
     this.updateUI();
 
     if (this.enemy.hp <= 0) {
-      this.handleVictory();
+      this.scheduleVictoryAfterFX(fxFrames);
     } else {
       setTimeout(() => this.enemyTurn(), 850);
     }
@@ -304,6 +324,12 @@ const Battle = {
       Player.mp = Math.min(Player.maxMp, Player.mp + item.val);
       Render.addFloatingText(`+${item.val.toLocaleString()} MP`, 180, 270, '#3498db', false);
       this.addLog(`🧪 [${item.name}] 사용! MP가 ${item.val.toLocaleString()} 회복되었습니다.`);
+    } else if (item.type === 'heal_hunger') {
+      Sound.sfxHeal();
+      Player.hunger = Math.min(Player.maxHunger, Player.hunger + (item.hungerVal || 35));
+      if (item.hpVal) Player.hp = Math.min(Player.maxHp, Player.hp + item.hpVal);
+      Render.addFloatingText(`🍖 +${item.hungerVal} 배고픔`, 180, 270, '#ff9f43', false);
+      this.addLog(`🍖 [${item.name}] 섭취! 배고픔 +${item.hungerVal}, HP +${item.hpVal || 0} 회복.`);
     }
 
     Player.removeItem(itemId, 1);
@@ -330,25 +356,28 @@ const Battle = {
     this.setButtonsDisabled(true);
     this.showSubMenu(null);
 
-    const penalty = Player.gold > 0 ? Math.max(1, Math.floor(Player.gold * 0.02)) : 0;
+    // 레전드 하드코어: 도망 시 골드 절반(50%) 소실, 일반: 2%
+    const ratio = Player.isHardcore ? 0.5 : 0.02;
+    const penalty = Player.gold > 0 ? Math.max(1, Math.floor(Player.gold * ratio)) : 0;
     Player.gold = Math.max(0, Player.gold - penalty);
     Game.updateHud();
 
     Sound.playTone(220, 'sine', 0.25, 0.35, 120);
     Render.addFloatingText(`-${penalty.toLocaleString()} G`, 180, 270, '#f1c40f', true);
-    this.addLog(`🏃 <strong style="color:#e74c3c;">[${Player.name}]이(가) 도망쳤습니다!</strong> (소지금 2%: ${penalty.toLocaleString()} G 감소)`);
+    this.addLog(`🏃 <strong style="color:#e74c3c;">[${Player.name}]이(가) 도망쳤습니다!</strong> (${Player.isHardcore ? '하드코어 절반' : '2%'} 페널티: ${penalty.toLocaleString()} G 소실)`);
 
     this.isAdvancementTrial = false;
     this.advancementPayload = null;
 
     setTimeout(() => {
+      Render.clearFX();
       document.getElementById('battle-ui').classList.remove('active');
       document.getElementById('top-bar').style.display = 'flex';
       this.active = false;
       this.setButtonsDisabled(false);
       Sound.playBGM(Maps[Maps.current].bgm);
       Game.updateHud();
-      Game.showToast(`🏃 무사히 전투에서 도망쳤습니다! (골드 -${penalty.toLocaleString()} G)`);
+      Game.showToast(`🏃 전투에서 도망쳤습니다! (골드 -${penalty.toLocaleString()} G)`);
     }, 850);
   },
 
@@ -421,6 +450,15 @@ const Battle = {
 
   enemyTurn() {
     this.turn = 'enemy';
+
+    if (Player.isHardcore && !Player.isGod) {
+      Player.hunger = Math.max(0, Player.hunger - 1);
+      if (Player.hunger <= 0) {
+        this.handleDefeat('starve');
+        return;
+      }
+    }
+
     const eSkill = this.getEnemySkill(this.enemy);
 
     if (Math.random() * 100 < Player.evadeRate) {
@@ -463,7 +501,7 @@ const Battle = {
     this.addLog(`<strong style="color:${eSkill.color};">${eSkill.title}</strong> [${Player.name}]이(가) <strong style="color:#e74c3c;">${rawDmg.toLocaleString()}</strong>의 피해를 입었습니다.`);
 
     if (Player.hp <= 0) {
-      this.handleDefeat();
+      this.handleDefeat('hp');
     } else {
       this.finishEnemyTurn();
     }
@@ -475,13 +513,13 @@ const Battle = {
   },
 
   handleVictory() {
+    Render.clearFX();
     Sound.sfxCoin();
     Player.gold += this.enemy.gold;
 
     const bossKey = this.enemy.key || this.enemy.bossKey;
-    Board.recordBossKill(bossKey);
+    Quest.recordKill(bossKey);
 
-    // 가이아 처치 시 먼저 최대 레벨 1000 해금 후 경험치 부여 (최소 50레벨 상승 보장)
     const isGaia = this.enemy.sprite === 'gaia' || bossKey === 'boss_gaia';
     if (isGaia) {
       Player.maxLevel = Math.max(Player.maxLevel, 1000);
@@ -549,7 +587,7 @@ const Battle = {
       resultDesc.innerHTML = `
         전설의 창조신 골드 드래곤(Lv.500)을 쓰러뜨렸습니다!! 🏆<br>
         <strong style="color:#f1c40f;">🪽 [골드드래곤의 날개]가 가방에 들어왔습니다!</strong><br><br>
-        <span style="color:#ff6b81; font-weight:bold;">👉 상단 [🎒 가방]에서 [골드드래곤의 날개]를 장착하면 신으로 각성하여 [⚡ 어드민]을 획득하고 진짜 엔딩을 달성합니다!</span>
+        <span style="color:#2ecc71; font-weight:bold;">👉 상단 [🎒 가방]에서 [골드드래곤의 날개]를 장착하면 진짜 엔딩을 달성하고 스피드런 순위표에 이름이 기록됩니다!</span>
       `;
     } else {
       resultTitle.innerText = '🎉 전투 승리!';
@@ -565,10 +603,25 @@ const Battle = {
     Game.autoSave();
   },
 
-  handleDefeat() {
+  handleDefeat(reason) {
+    Render.clearFX();
     const resultOverlay = document.getElementById('battle-result-overlay');
     const resultTitle = document.getElementById('battle-result-title');
     const resultDesc = document.getElementById('battle-result-desc');
+
+    if (Player.isHardcore) {
+      this.pendingHardcoreDeath = true;
+      resultTitle.innerText = '💀 레전드 하드코어 사망... (캐릭터 초기화)';
+      resultTitle.style.color = '#ff4757';
+      resultDesc.innerHTML = `
+        ${reason === 'starve' ? '배고픔이 0이 되어 기력이 다했습니다...' : '강력한 적의 공격에 쓰러졌습니다...'}<br>
+        <strong style="color:#ff6b81;">레전드 하드코어 규칙에 따라 모든 캐릭터 정보가 초기화됩니다!</strong>
+      `;
+      this.isAdvancementTrial = false;
+      this.advancementPayload = null;
+      resultOverlay.classList.add('active');
+      return;
+    }
 
     resultTitle.innerText = '💀 패배...';
     resultTitle.style.color = '#e74c3c';
@@ -592,11 +645,18 @@ const Battle = {
   },
 
   endBattle() {
+    Render.clearFX();
     document.getElementById('battle-result-overlay').classList.remove('active');
     document.getElementById('battle-ui').classList.remove('active');
     document.getElementById('top-bar').style.display = 'flex';
     this.active = false;
     this.setButtonsDisabled(false);
+
+    if (this.pendingHardcoreDeath) {
+      this.pendingHardcoreDeath = false;
+      Game.performFullReset(true);
+      return;
+    }
 
     Sound.playBGM(Maps[Maps.current].bgm);
     Game.updateHud();

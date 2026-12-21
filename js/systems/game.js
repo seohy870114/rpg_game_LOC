@@ -13,6 +13,7 @@ const Game = {
   dialogueCallback: null,
   overlayActive: false,
   inTitleScreen: true,
+  selectedMode: 'normal',
   currentAdvancementTarget: null,
   shopTab: 'all',
   draftCreate: { expression: 'normal', hairStyle: 'spiky', hairColor: '#f39c12' },
@@ -24,6 +25,10 @@ const Game = {
     Player.recalcVitals();
     this.updateHud();
     if (Admin.unlocked) Admin.unlockConsole();
+
+    setInterval(() => {
+      if (!this.inTitleScreen) Speedrun.tick();
+    }, 100);
 
     const loop = () => {
       if (!Battle.active) {
@@ -45,6 +50,34 @@ const Game = {
     toast.innerText = msg;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 2200);
+  },
+
+  openModeSelect() {
+    document.getElementById('mode-select-overlay').classList.add('active');
+    this.overlayActive = true;
+  },
+
+  closeModeSelect() {
+    document.getElementById('mode-select-overlay').classList.remove('active');
+    this.overlayActive = false;
+  },
+
+  selectMode(mode) {
+    if (mode === 'hardcore') {
+      const ok = confirm(
+        '[레전드 하드코어 규칙 안내]\n' +
+        '• 예상 소요 시간: 약 1시간\n' +
+        '• 배고픔 게이지가 0이 되어도 사망합니다.\n' +
+        '• 체력(HP)과 마나(MP)가 낮고 적들이 훨씬 강합니다.\n' +
+        '• 골드 획득량이 줄어들며 도망 시 골드 절반(50%)을 잃습니다.\n' +
+        '• 사망 시 캐릭터가 완전히 초기화되며 튜토리얼·퀘스트가 없습니다.\n\n' +
+        '레전드 하드코어에 도전하시겠습니까?'
+      );
+      if (!ok) return;
+    }
+    this.selectedMode = mode;
+    this.closeModeSelect();
+    this.openCharCreate();
   },
 
   renderAppearanceChips(prefix, draftObj, previewFn) {
@@ -99,12 +132,16 @@ const Game = {
 
   openCharCreate() {
     this.draftCreate = {
-      expression: Player.expression || 'normal',
-      hairStyle: Player.hairStyle || 'spiky',
-      hairColor: Player.hairColor || '#f39c12'
+      expression: 'normal',
+      hairStyle: 'spiky',
+      hairColor: '#f39c12'
     };
+    const modeLabel = document.getElementById('create-mode-label');
+    if (modeLabel) {
+      modeLabel.innerText = this.selectedMode === 'hardcore' ? '💀 레전드 하드코어 (예상 1시간)' : '🌟 일반 모드 (예상 40분)';
+    }
     const nameInput = document.getElementById('create-name-input');
-    if (nameInput) nameInput.value = Player.name || '아르스';
+    if (nameInput) nameInput.value = '아르스';
     this.renderAppearanceChips('create', this.draftCreate, () => this.updateCharCreatePreview());
     this.updateCharCreatePreview();
     document.getElementById('char-create-overlay').classList.add('active');
@@ -131,12 +168,65 @@ const Game = {
 
   confirmCharCreate() {
     const nameVal = (document.getElementById('create-name-input').value || '').trim() || '아르스';
-    Player.name = nameVal;
-    Player.expression = this.draftCreate.expression;
-    Player.hairStyle = this.draftCreate.hairStyle;
-    Player.hairColor = this.draftCreate.hairColor;
+    this.resetPlayerStateFields(this.selectedMode, nameVal, this.draftCreate);
     this.closeCharCreate();
     this.startNewGame();
+  },
+
+  resetPlayerStateFields(mode, nameVal, appearance) {
+    Player.mode = mode || 'normal';
+    Player.name = nameVal || '아르스';
+    Player.expression = (appearance && appearance.expression) || 'normal';
+    Player.hairStyle = (appearance && appearance.hairStyle) || 'spiky';
+    Player.hairColor = (appearance && appearance.hairColor) || '#f39c12';
+    Player.job = 'adventurer';
+    Player.jobTier = 0;
+    Player.level = 1;
+    Player.maxLevel = 100;
+    Player.gaiaDefeated = false;
+    Player.hunger = 100;
+    Player.stepHungerCounter = 0;
+    Player.exp = 0;
+    Player.nextExp = 25;
+    Player.gold = Player.mode === 'hardcore' ? 80 : 150;
+    Player.statPoints = 0;
+    Player.str = 10; Player.int = 10; Player.vit = 10; Player.dex = 10;
+    Player.appliedJobBonus = { str: 0, int: 0, vit: 0, dex: 0 };
+    Player.weapon = { ...DB.items.sword_wood, id: 'sword_wood' };
+    Player.armor = { ...DB.items.armor_leather, id: 'armor_leather' };
+    Player.leggings = null;
+    Player.wings = null;
+    Player.isGod = false;
+    Player.defeatedBosses = [];
+    Player.elderGoldClaimed = false;
+    Player.killsByKey = {};
+    Player.totalKills = 0;
+    Player.statAllocatedCount = 0;
+    Player.boughtAnyItem = false;
+    Player.tutorialFlags = { statModalShown: false, firstJobWelcomeShown: false };
+    Speedrun.reset();
+
+    Admin.unlocked = false;
+    Admin.monsterSpawnEnabled = true;
+    Admin.oneHitKill = false;
+    const adminBtn = document.getElementById('admin-menu-btn');
+    if (adminBtn) adminBtn.style.display = 'none';
+
+    Player.inventory = [
+      { id: 'sword_wood', count: 1 },
+      { id: 'wand_beginner', count: 1 },
+      { id: 'armor_leather', count: 1 },
+      { id: 'potion_hp_s', count: 5 },
+      { id: 'potion_mp_s', count: 3 },
+      { id: 'food_bread', count: 3 }
+    ];
+    Player.skills = ['slash', 'first_aid'];
+    Maps.current = 'town';
+    Player.x = 3;
+    Player.y = 7;
+    Player.recalcVitals();
+    Player.hp = Player.maxHp;
+    Player.mp = Player.maxMp;
   },
 
   startNewGame() {
@@ -146,14 +236,13 @@ const Game = {
 
     Sound.init();
     Sound.playBGM('town');
+    Speedrun.start();
 
-    setTimeout(() => {
-      this.showDialogue('마을 장로 에드워드', [
-        `오오, 용사 [${Player.name}]여! 모험을 떠날 준비가 되었는가?`,
-        '이 세계에는 별도의 퀘스트가 없네. 대신 상단의 [📋 게시판]이나 마을의 [안내 게시판]을 보면 무엇을 해야 할지 한눈에 알 수 있다네!',
-        '4차 전직(Lv.100) 이후 [흑룡의 둥지]에서 고대 흑룡을 처치하면 메인 엔딩, [올림포스]의 12신과 가이아를 거쳐 [창조신의 둥지] 골드 드래곤을 쓰러뜨리면 진짜 엔딩에 도달한다네!'
-      ]);
-    }, 300);
+    if (Player.mode === 'normal') {
+      setTimeout(() => Quest.showStartTutorialPopup(), 250);
+    } else {
+      this.showToast('💀 레전드 하드코어 시작! 배고픔과 사망에 주의하세요!');
+    }
   },
 
   loadFromTitle() {
@@ -163,9 +252,11 @@ const Game = {
       document.getElementById('title-screen').style.display = 'none';
       Sound.init();
       Sound.playBGM(Maps[Maps.current].bgm);
+      Speedrun.start();
+      this.updateHud();
       this.showToast('💾 저장된 모험을 성공적으로 불러왔습니다!');
     } else {
-      alert('저장된 세이브 데이터가 없습니다. 새 모험을 시작해주세요!');
+      alert('저장된 세이브 데이터가 없습니다. [시작하기]로 새 모험을 시작해주세요!');
     }
   },
 
@@ -198,6 +289,21 @@ const Game = {
     Player.x = nx;
     Player.y = ny;
 
+    // 레전드 하드코어 배고픔 감소 (2걸음마다 1 감소, 0이면 사망)
+    if (Player.isHardcore && !Player.isGod) {
+      Player.stepHungerCounter = (Player.stepHungerCounter || 0) + 1;
+      if (Player.stepHungerCounter >= 2) {
+        Player.stepHungerCounter = 0;
+        Player.hunger = Math.max(0, Player.hunger - 1);
+        this.updateHud();
+        if (Player.hunger <= 0) {
+          alert('💀 배고픔이 0이 되어 쓰러졌습니다... 레전드 하드코어 규칙에 따라 캐릭터가 초기화됩니다.');
+          this.performFullReset(true);
+          return;
+        }
+      }
+    }
+
     const portal = map.portals.find(p => p.x === nx && p.y === ny);
     if (portal) {
       this.switchMap(portal.targetMap, portal.targetX, portal.targetY);
@@ -208,8 +314,9 @@ const Game = {
       Sound.sfxHeal();
       Player.hp = Player.maxHp;
       Player.mp = Player.maxMp;
+      Player.hunger = Player.maxHunger;
       this.updateHud();
-      this.showDialogue('성스러운 제단', ['성스러운 축복으로 모든 상처와 마나가 완전히 치유되었습니다! ✨']);
+      this.showDialogue('성스러운 제단', ['성스러운 축복으로 체력, 마나, 배고픔이 완전히 치유되었습니다! ✨']);
       return;
     }
 
@@ -238,8 +345,9 @@ const Game = {
       Sound.sfxHeal();
       Player.hp = Player.maxHp;
       Player.mp = Player.maxMp;
+      Player.hunger = Player.maxHunger;
       this.updateHud();
-      this.showDialogue('성스러운 제단', ['성스러운 빛으로 HP와 MP가 완전히 회복되었습니다!']);
+      this.showDialogue('성스러운 제단', ['성스러운 빛으로 체력, 마나, 배고픔이 완전히 회복되었습니다!']);
     }
   },
 
@@ -251,11 +359,6 @@ const Game = {
       return;
     }
 
-    if (npc.id === 'bulletin_board') {
-      this.openBoard();
-      return;
-    }
-
     if (npc.id === 'elder') {
       if (!Player.elderGoldClaimed) {
         Player.elderGoldClaimed = true;
@@ -263,12 +366,14 @@ const Game = {
         this.updateHud();
         this.showDialogue(npc.name, [
           `어서 오게, 용사 [${Player.name}]! 여정에 도움이 되도록 지원금 100 G를 주겠네.`,
-          '이 세계에는 강제 퀘스트가 없다네. 대신 상단 메뉴의 [📋 게시판]이나 마을의 [안내 게시판]을 확인하며 목표를 밟아나가게!'
+          Player.mode === 'normal'
+            ? '왼쪽 위의 퀘스트 안내를 따라가면 초보자도 쉽게 강해질 수 있다네! 먼저 남쪽 숲에서 몬스터 3마리를 잡아보게나.'
+            : '하드코어 모험가로군! 배고픔이 0이 되면 죽으니 [상인 로렌스]에게 식량도 꼭 챙기게나.'
         ]);
       } else {
         this.showDialogue(npc.name, [
-          `힘내게나, [${Player.name}]! 모든 맵은 제한 없이 자유롭게 탐험할 수 있다네.`,
-          '무엇을 해야 할지 헷갈릴 땐 언제든 [📋 게시판]을 확인해보게나!'
+          `힘내게나, [${Player.name}]! 상단 [🗺️ 지도]에서 전체 대륙과 현재 지역 지도를 언제든 볼 수 있다네.`,
+          '골드드래곤의 날개를 장착하는 순간 스피드런 순위표에 이름이 새겨질 걸세!'
         ]);
       }
     } else if (npc.id === 'merchant') {
@@ -277,8 +382,9 @@ const Game = {
       Sound.sfxHeal();
       Player.hp = Player.maxHp;
       Player.mp = Player.maxMp;
+      Player.hunger = Player.maxHunger;
       this.updateHud();
-      this.showDialogue(npc.name, ['어서오세요, 용사님! HP와 MP가 완전히 회복되었습니다!']);
+      this.showDialogue(npc.name, ['어서오세요, 용사님! 따뜻한 식사와 휴식으로 HP·MP·배고픔이 완전히 회복되었습니다!']);
     } else if (npc.isBossTrigger) {
       if (npc.bossKey === 'boss_dragon' && !Player.isGod && !Player.hasEndgameGear()) {
         this.showDialogue('고대 흑룡의 결계', [
@@ -390,7 +496,9 @@ const Game = {
       Sound.sfxLevelUp();
       this.showDialogue('전직관', [
         `훌륭하네! 이제 자네는 정식 [${Player.jobDisplayName}]일세!`,
-        '가방과 스킬을 점검하고 20레벨 2차 전직을 목표로 정진하게나!'
+        Player.mode === 'normal'
+          ? '1차 전직 튜토리얼을 완료했네! 앞으로는 왼쪽 위 퀘스트 안내를 따라 각 대륙의 보스에 도전해보게나!'
+          : '20레벨 2차 전직을 목표로 정진하게나!'
       ]);
     }
   },
@@ -404,6 +512,8 @@ const Game = {
     };
     const nameInput = document.getElementById('settings-name-input');
     if (nameInput) nameInput.value = Player.name || '아르스';
+    const secretInput = document.getElementById('secret-code-input');
+    if (secretInput) secretInput.value = '';
     this.renderAppearanceChips('settings', this.draftSettings, () => this.updateSettingsPreview());
     this.updateSettingsPreview();
     document.getElementById('settings-overlay').classList.add('active');
@@ -435,8 +545,23 @@ const Game = {
     this.showToast(`✨ [${Player.name}]의 이름과 외형이 변경되었습니다!`);
   },
 
+  submitSecretCode() {
+    const input = document.getElementById('secret-code-input');
+    if (!input) return;
+    const val = input.value;
+    input.value = '';
+    if (Admin.verifySecretCode(val)) {
+      Player.addItem('wings_gold_dragon', 1);
+      Admin.unlockConsole();
+      this.autoSave();
+      Sound.sfxLevelUp();
+      this.showToast('🔑 특별 코드 확인 완료! 가방에 [골드드래곤의 날개]가 지급되었습니다.');
+    } else {
+      this.showToast('코드가 올바르지 않습니다.');
+    }
+  },
+
   resetStatsFromSettings() {
-    const baseLevelBonus = Math.max(0, Player.level - 1);
     const jobB = Player.appliedJobBonus || { str: 0, int: 0, vit: 0, dex: 0 };
     const minStr = 10 + jobB.str;
     const minInt = 10 + jobB.int;
@@ -458,7 +583,7 @@ const Game = {
     Player.recalcVitals();
     this.updateHud();
     Sound.sfxLevelUp();
-    this.showToast(`✨ 스탯 포인트 ${totalRefund.toLocaleString()}개 반환! (기본+전직 보너스 ${baseLevelBonus ? '유지' : '보존'})`);
+    this.showToast(`✨ 스탯 포인트 ${totalRefund.toLocaleString()}개가 반환되었습니다!`);
   },
 
   resetJobFromSettings() {
@@ -480,50 +605,22 @@ const Game = {
 
   resetCharacterFromSettings() {
     if (confirm('경고: 캐릭터의 모든 레벨, 장비, 골드가 1레벨 초기 상태로 되돌아갑니다. 진행하시겠습니까?')) {
-      localStorage.removeItem(Storage.SAVE_KEY);
-      Player.name = '아르스';
-      Player.expression = 'normal';
-      Player.hairStyle = 'spiky';
-      Player.hairColor = '#f39c12';
-      Player.job = 'adventurer';
-      Player.jobTier = 0;
-      Player.level = 1;
-      Player.maxLevel = 100;
-      Player.gaiaDefeated = false;
-      Player.exp = 0;
-      Player.nextExp = 25;
-      Player.gold = 150;
-      Player.statPoints = 0;
-      Player.str = 10; Player.int = 10; Player.vit = 10; Player.dex = 10;
-      Player.appliedJobBonus = { str: 0, int: 0, vit: 0, dex: 0 };
-      Player.weapon = { ...DB.items.sword_wood, id: 'sword_wood' };
-      Player.armor = { ...DB.items.armor_leather, id: 'armor_leather' };
-      Player.leggings = null;
-      Player.wings = null;
-      Player.isGod = false;
-      Player.defeatedBosses = [];
-      Player.elderGoldClaimed = false;
-      Admin.unlocked = false;
-      Admin.monsterSpawnEnabled = true;
-      Admin.oneHitKill = false;
-      const adminBtn = document.getElementById('admin-menu-btn');
-      if (adminBtn) adminBtn.style.display = 'none';
+      this.performFullReset(false);
+    }
+  },
 
-      Player.inventory = [
-        { id: 'sword_wood', count: 1 },
-        { id: 'wand_beginner', count: 1 },
-        { id: 'armor_leather', count: 1 },
-        { id: 'potion_hp_s', count: 5 },
-        { id: 'potion_mp_s', count: 3 }
-      ];
-      Player.skills = ['slash', 'first_aid'];
-      Maps.current = 'town';
-      Player.x = 3;
-      Player.y = 7;
+  performFullReset(returnToTitle) {
+    localStorage.removeItem(Storage.SAVE_KEY);
+    this.resetPlayerStateFields(returnToTitle ? 'normal' : Player.mode, '아르스');
+    this.closeOverlays();
+    this.updateHud();
 
-      Player.recalcVitals();
-      this.closeOverlays();
-      this.updateHud();
+    if (returnToTitle) {
+      Speedrun.pause();
+      this.inTitleScreen = true;
+      document.getElementById('title-screen').style.display = 'flex';
+      Sound.stopBGM();
+    } else {
       Sound.playBGM('town');
       this.showToast('⚠️ 캐릭터가 완전히 초기화되었습니다.');
     }
@@ -565,6 +662,14 @@ const Game = {
     document.getElementById('pill-maxmp').innerText = Player.maxMp.toLocaleString();
     document.getElementById('pill-gold').innerText = Player.gold.toLocaleString();
 
+    const hungerWrap = document.getElementById('pill-hunger-wrap');
+    const hungerEl = document.getElementById('pill-hunger');
+    if (hungerWrap && hungerEl) {
+      hungerWrap.style.display = Player.isHardcore ? 'inline' : 'none';
+      hungerEl.innerText = Player.hunger;
+      hungerWrap.style.color = Player.hunger <= 20 ? '#ff4757' : '#ff9f43';
+    }
+
     const pct = Math.min(100, Math.floor((Player.exp / Player.nextExp) * 100));
     document.getElementById('pill-exp-pct').innerText = `${pct}%`;
 
@@ -575,6 +680,9 @@ const Game = {
     } else {
       spTag.style.display = 'none';
     }
+
+    Speedrun.updateTimerHud();
+    Quest.updateHud();
   },
 
   closeOverlays() {
@@ -665,7 +773,7 @@ const Game = {
     const item = DB.items[itemId];
     if (!item) return;
 
-    let triggeredTrueEnding = false;
+    let clearMs = false;
 
     if (item.type === 'heal_hp') {
       Sound.sfxHeal();
@@ -683,6 +791,12 @@ const Game = {
       Player.mp = Math.min(Player.maxMp, Player.mp + item.val);
       Player.removeItem(itemId, 1);
       this.showToast(`MP가 ${item.val.toLocaleString()} 회복되었습니다.`);
+    } else if (item.type === 'heal_hunger') {
+      Sound.sfxHeal();
+      Player.hunger = Math.min(Player.maxHunger, Player.hunger + (item.hungerVal || 35));
+      if (item.hpVal) Player.hp = Math.min(Player.maxHp, Player.hp + item.hpVal);
+      Player.removeItem(itemId, 1);
+      this.showToast(`🍖 배고픔 +${item.hungerVal}, HP +${item.hpVal || 0} 회복!`);
     } else if (item.type === 'equip_weapon') {
       Sound.sfxSlash();
       Player.weapon = { ...item, id: itemId };
@@ -702,11 +816,7 @@ const Game = {
       Sound.sfxLevelUp();
       Player.wings = { ...item, id: itemId };
       if (itemId === 'wings_gold_dragon') {
-        const firstAwaken = !Admin.unlocked;
-        Player.isGod = true;
-        Admin.unlockConsole();
-        Admin.monsterSpawnEnabled = false;
-        triggeredTrueEnding = firstAwaken;
+        clearMs = Speedrun.recordClear();
       }
       Player.recalcVitals();
       this.showToast(`🪽 [${item.name}]을(를) 장착했습니다!`);
@@ -714,12 +824,15 @@ const Game = {
 
     this.updateHud();
     this.autoSave();
-    if (triggeredTrueEnding) {
+
+    if (clearMs !== false) {
       this.closeOverlays();
-      this.showDialogue('👑 창조신 각성 — 진짜 엔딩 달성!', [
-        `축하합니다, [${Player.name}]! [골드드래곤의 날개]를 장착하여 마침내 진정한 창조신(God)으로 각성했습니다!`,
-        '이제 세상에 완전한 평화가 도래했으며, 상단 메뉴에 [⚡ 어드민] 콘솔이 영구 해금되었습니다!'
-      ]);
+      this.showDialogue('👑 진짜 엔딩 & 스피드런 완주!', [
+        `축하합니다, [${Player.name}]! [골드드래곤의 날개]를 장착해 진짜 엔딩을 달성했습니다!`,
+        `⏱️ 최종 스피드런 기록: [${Speedrun.formatTime(clearMs)}] — 순위표에 [${Player.name}]의 이름이 등록되었습니다!`
+      ], () => {
+        Speedrun.openLeaderboard();
+      });
       return;
     }
     this.openInventory();
@@ -727,7 +840,7 @@ const Game = {
 
   setShopTab(tab) {
     this.shopTab = tab;
-    const tabMap = { all: 0, physical: 1, magic: 2, armor: 3, potion: 4 };
+    const tabMap = { all: 0, physical: 1, magic: 2, armor: 3, potion: 4, food: 5 };
     document.querySelectorAll('#shop-tabs .shop-tab').forEach((btn, idx) => {
       btn.classList.toggle('active', idx === (tabMap[tab] || 0));
     });
@@ -745,7 +858,8 @@ const Game = {
       'wand_great', 'wand_legend', 'wand_absolute',
       'armor_stone', 'armor_iron', 'armor_gold', 'armor_diamond', 'armor_netherite',
       'potion_aether', 'potion_hp_s', 'potion_hp_m', 'potion_hp_l',
-      'potion_mp_s', 'potion_mp_m', 'potion_mp_l'
+      'potion_mp_s', 'potion_mp_m', 'potion_mp_l',
+      'food_bread', 'food_meat', 'food_feast'
     ];
 
     shopItems.forEach(itemId => {
@@ -780,6 +894,7 @@ const Game = {
     if (Player.gold >= item.price) {
       Sound.sfxCoin();
       Player.gold -= item.price;
+      Player.boughtAnyItem = true;
       Player.addItem(itemId, 1);
       this.showToast(`[${item.name}]을(를) 구매했습니다!`);
       this.updateHud();
@@ -805,7 +920,7 @@ const Game = {
     content.innerHTML = `
       <div style="background:#161d30; padding:12px; border-radius:8px; border:1px solid #2b395e;">
         <h3 style="color:#f1c40f; margin-bottom:8px;">기본 정보 및 스탯 분배</h3>
-        <p>이름: <strong>${Player.name}</strong></p>
+        <p>이름: <strong>${Player.name}</strong> (${Player.isHardcore ? '<span style="color:#ff4757;">하드코어</span>' : '일반'})</p>
         <p>직업: <strong style="color:#3498db;">${Player.jobDisplayName}</strong> (${Player.jobTier}차 전직)</p>
         <p>레벨: <strong>Lv.${Player.level}</strong> / ${Player.maxLevel.toLocaleString()}</p>
         <p>경험치: <strong>${Player.exp.toLocaleString()} / ${Player.nextExp.toLocaleString()} EXP</strong></p>
@@ -855,12 +970,14 @@ const Game = {
 
     document.getElementById('status-overlay').classList.add('active');
     this.overlayActive = true;
+    Quest.maybeShowStatTutorial();
   },
 
   allocateStat(type, amount = 1) {
     if (Player.statPoints <= 0) return;
     const add = Math.min(amount, Player.statPoints);
     Player.statPoints -= add;
+    Player.statAllocatedCount = (Player.statAllocatedCount || 0) + 1;
     if (type === 'str') Player.str += add;
     if (type === 'int') Player.int += add;
     if (type === 'vit') Player.vit += add;
@@ -869,35 +986,6 @@ const Game = {
     Player.recalcVitals();
     this.updateHud();
     this.openStatus();
-  },
-
-  openBoard() {
-    this.closeOverlays();
-    const content = document.getElementById('board-content');
-    const todos = Board.getTodos();
-    content.innerHTML = `
-      <div style="background:#161d30; padding:12px 14px; border-radius:8px; border:1px solid #3c4973; margin-bottom:10px;">
-        <div style="color:#f1c40f; font-weight:bold; font-size:0.95rem; margin-bottom:4px;">📌 모험가 할 일 안내 게시판 (자유 진행)</div>
-        <div style="color:#cbd5e1; font-size:0.8rem;">
-          별도의 강제 퀘스트 없이 원하는 순서로 자유롭게 모험할 수 있습니다! 아래 목표를 참고해 최강의 영웅으로 성장하세요.
-        </div>
-      </div>
-      ${todos.map(item => `
-        <div class="board-card ${item.done ? 'done' : ''}">
-          <div>
-            <div style="font-weight:bold; color:${item.done ? '#2ecc71' : '#e2e8f0'}; margin-bottom:3px;">
-              ${item.done ? '✅' : '📌'} ${item.title}
-            </div>
-            <div style="font-size:0.78rem; color:#cbd5e1; line-height:1.4;">${item.desc}</div>
-          </div>
-          <span class="badge" style="white-space:nowrap; background:${item.done ? '#27ae60' : '#334155'}; color:#fff;">
-            ${item.done ? '달성 완료' : '미완료'}
-          </span>
-        </div>
-      `).join('')}
-    `;
-    document.getElementById('board-overlay').classList.add('active');
-    this.overlayActive = true;
   }
 };
 

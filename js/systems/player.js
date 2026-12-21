@@ -1,4 +1,5 @@
 const Player = {
+  mode: 'normal', // 'normal' | 'hardcore'
   name: '아르스',
   expression: 'normal',
   hairStyle: 'spiky',
@@ -12,6 +13,9 @@ const Player = {
   maxHp: 150,
   mp: 60,
   maxMp: 60,
+  hunger: 100,
+  maxHunger: 100,
+  stepHungerCounter: 0,
 
   statPoints: 0,
   str: 10,
@@ -32,12 +36,22 @@ const Player = {
   defeatedBosses: [],
   elderGoldClaimed: false,
 
+  // Tutorial / Quest & Speedrun State
+  killsByKey: {},
+  totalKills: 0,
+  statAllocatedCount: 0,
+  boughtAnyItem: false,
+  tutorialFlags: { statModalShown: false, firstJobWelcomeShown: false },
+  speedrunMs: 0,
+  speedrunCleared: false,
+
   inventory: [
     { id: 'sword_wood', count: 1 },
     { id: 'wand_beginner', count: 1 },
     { id: 'armor_leather', count: 1 },
     { id: 'potion_hp_s', count: 5 },
-    { id: 'potion_mp_s', count: 3 }
+    { id: 'potion_mp_s', count: 3 },
+    { id: 'food_bread', count: 3 }
   ],
 
   skills: ['slash', 'first_aid'],
@@ -48,6 +62,10 @@ const Player = {
 
   get isMagicJob() {
     return ['마법사', '흑마법사', '힐러'].includes(this.job);
+  },
+
+  get isHardcore() {
+    return this.mode === 'hardcore';
   },
 
   hasEndgameGear() {
@@ -159,8 +177,14 @@ const Player = {
     if (this.job === '힐러') mpBonus += 140 * this.jobTier;
     if (this.job === '마법사') mpBonus += 160 * this.jobTier;
 
-    const calculatedMaxHp = 100 + (this.level * 24) + (this.vit * 20) + hpBonus;
-    const calculatedMaxMp = 50 + (this.level * 12) + (this.int * 12) + mpBonus;
+    let calculatedMaxHp = 100 + (this.level * 24) + (this.vit * 20) + hpBonus;
+    let calculatedMaxMp = 50 + (this.level * 12) + (this.int * 12) + mpBonus;
+
+    // 레전드 하드코어: 체력과 마나가 일반 모드보다 낮음
+    if (this.mode === 'hardcore') {
+      calculatedMaxHp = Math.max(60, Math.floor(calculatedMaxHp * 0.62));
+      calculatedMaxMp = Math.max(25, Math.floor(calculatedMaxMp * 0.60));
+    }
 
     const hpDiff = calculatedMaxHp - this.maxHp;
     const mpDiff = calculatedMaxMp - this.maxMp;
